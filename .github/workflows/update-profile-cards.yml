@@ -9,7 +9,6 @@ on:
     paths:
       - "scripts/**"
       - "fonts/**"
-      - "igor-ascii.svg"
 
 permissions:
   contents: write
@@ -27,9 +26,6 @@ jobs:
       - name: Install dependencies
         run: pip install -r scripts/requirements.txt
 
-      - name: Fetch real GitHub contribution data
-        run: python scripts/fetch_contributions.py
-
       - name: Render animated SVG cards
         run: python scripts/render_readme_cards.py
 
@@ -37,4 +33,4 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore: refresh profile cards [skip ci]"
-          file_pattern: "data/contributions.json cards/*.svg"
+          file_pattern: "cards/*.svg"
