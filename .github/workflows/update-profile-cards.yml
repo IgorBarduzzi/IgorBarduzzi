@@ -9,6 +9,7 @@ on:
     paths:
       - "scripts/**"
       - "fonts/**"
+      - "igor-ascii.svg"
 
 permissions:
   contents: write

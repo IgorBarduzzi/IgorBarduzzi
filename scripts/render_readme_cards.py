@@ -11,12 +11,14 @@ Arquitetura autoral inspirada no design editorial suíço do portfólio de Igor 
 """
 import base64
 import os
+import re
 from html import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 OUT = os.path.join(ROOT, "cards")
 FONTS = os.path.join(ROOT, "fonts")
+PORTRAIT = os.path.join(ROOT, "igor-ascii.svg")
 
 # ---- tokens da identidade visual --------------------------------------------
 DARK = "#121413"
@@ -203,86 +205,72 @@ def hero_bio():
     )
 
 
-# ---- 1B · hero right (38% animated architecture flow diagram) ---------------
-def hero_arch():
-    nx, nw, nh = 22, 256, 56
-    y1, y2, y3 = 64, 148, 232
-    cx = nx + nw / 2  # 150
-    rx = nx + nw      # 278
-    loop_x = 304
+# ---- 1B · hero right (38% animated ASCII portrait card) ---------------------
+def hero_portrait():
+    with open(PORTRAIT, "r", encoding="utf-8") as f:
+        src = f.read()
+    rows = re.findall(r'<text xml:space="preserve"[^>]*\by="([\d.]+)"[^>]*>(.*?)</text>', src, re.S)
+    n = max(1, len(rows))
+    start_t = 0.25
+    row_step = 0.036
+    total_draw = n * row_step
+
+    portrait_lines = []
+    for i, (y, txt) in enumerate(rows):
+        portrait_lines.append(
+            f'<text class="f" style="animation-delay:{start_t + i * row_step:.3f}s;animation-duration:.22s" '
+            f'xml:space="preserve" x="20" y="{y}" fill="{INK}" font-size="12.2" font-weight="600" '
+            f'textLength="800" lengthAdjust="spacing">{txt}</text>'
+        )
+
+    # Portrait 800x800 scaled by 0.34 -> 272x272 centered nicely inside 328.4x316
+    scale = 0.34
+    tx = (ARCH_W - 800 * scale) / 2  # ~28.2
+    ty = 38
 
     static = bool(os.environ.get("STATIC"))
-    pulses = ""
+    scanline = ""
     if not static:
-        pulses = f"""
-  <circle r="3.2" fill="{EMERALD}">
-    <animateMotion dur="2.1s" repeatCount="indefinite" path="M {cx} {y1 + nh} L {cx} {y2}"/>
-  </circle>
-  <circle r="3.2" fill="{OCHRE}">
-    <animateMotion dur="2.1s" begin="0.7s" repeatCount="indefinite" path="M {cx} {y2 + nh} L {cx} {y3}"/>
-  </circle>
-  <circle r="2.8" fill="{EMERALD_BRIGHT}">
-    <animateMotion dur="3.6s" begin="1.1s" repeatCount="indefinite"
-      path="M {rx} {y3 + nh/2} L {loop_x} {y3 + nh/2} L {loop_x} {y1 + nh/2} L {rx} {y1 + nh/2}"/>
-  </circle>
+        scanline = f"""
+  <g opacity="0">
+    <rect x="20" y="{ty}" width="{ARCH_W - 40:.1f}" height="1.6" rx="0.8" fill="{EMERALD}"/>
+    <rect x="20" y="{ty - 10}" width="{ARCH_W - 40:.1f}" height="10" fill="url(#scanGrad)"/>
+    <animateTransform attributeName="transform" type="translate" from="0 0" to="0 264"
+      begin="{start_t:.2f}s" dur="{total_draw:.2f}s" fill="freeze"/>
+    <set attributeName="opacity" to="0.9" begin="{start_t:.2f}s"/>
+    <animate attributeName="opacity" from="0.9" to="0" begin="{start_t + total_draw:.2f}s" dur="0.35s" fill="freeze"/>
+  </g>
 """
 
     body = f"""
 <defs>
   <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
-    <circle cx="2" cy="2" r="0.8" fill="{INK}" fill-opacity="0.10"/>
+    <circle cx="2" cy="2" r="0.7" fill="{INK}" fill-opacity="0.08"/>
   </pattern>
+  <linearGradient id="scanGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="{EMERALD}" stop-opacity="0"/>
+    <stop offset="100%" stop-color="{EMERALD}" stop-opacity="0.16"/>
+  </linearGradient>
 </defs>
 <rect width="{ARCH_W:.1f}" height="{HERO_H}" rx="14" fill="{PAPER}"/>
 <rect width="{ARCH_W:.1f}" height="{HERO_H}" rx="14" fill="url(#dots)"/>
 <rect x="0.5" y="0.5" width="{ARCH_W - 1:.1f}" height="{HERO_H - 1}" rx="13.5" fill="none" stroke="{RULE}" stroke-width="1"/>
 
-<g class="f" {d(0.15)}>
-  <text x="22" y="38" font-family="{MONO}" font-size="10.5" letter-spacing="0.9" fill="{MUTED}">ARQUITETURA · FLUXO</text>
-  <circle class="live" cx="{ARCH_W - 24:.1f}" cy="34" r="3" fill="{EMERALD}"/>
+<g class="f" {d(0.12)}>
+  <text x="22" y="28" font-family="{MONO}" font-size="9.8" letter-spacing="0.9" fill="{MUTED}">IGOR BARDUZZI · ASCII</text>
+  <circle class="live" cx="{ARCH_W - 22:.1f}" cy="24" r="2.8" fill="{EMERALD}"/>
 </g>
 
-<!-- Circuit connectors -->
-<g class="f" {d(0.35)}>
-  <line x1="{cx}" y1="{y1 + nh}" x2="{cx}" y2="{y2}" stroke="{RULE}" stroke-width="1.5"/>
-  <line x1="{cx}" y1="{y2 + nh}" x2="{cx}" y2="{y3}" stroke="{RULE}" stroke-width="1.5"/>
-  <path d="M {rx} {y3 + nh/2} L {loop_x} {y3 + nh/2} L {loop_x} {y1 + nh/2} L {rx} {y1 + nh/2}"
-        fill="none" stroke="{RULE}" stroke-width="1.3" stroke-dasharray="3 3"/>
-  {pulses}
+<g transform="translate({tx:.1f} {ty}) scale({scale}) translate(-20 -37)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  {''.join(portrait_lines)}
 </g>
-
-<!-- Node 01: Interface & Web -->
-<g class="r" {d(0.26)}>
-  <rect x="{nx}" y="{y1}" width="{nw}" height="{nh}" rx="10" fill="{PAPER_CARD}" stroke="{RULE}" stroke-width="1"/>
-  <rect x="{nx + 12}" y="{y1 + 14}" width="24" height="24" rx="6" fill="{EMERALD_SOFT}" stroke="{EMERALD_BORDER}" stroke-width="0.8"/>
-  <text x="{nx + 24}" y="{y1 + 30}" text-anchor="middle" font-family="{MONO}" font-size="10" fill="{EMERALD}">01</text>
-  <text x="{nx + 46}" y="{y1 + 25}" font-family="{DISPLAY}" font-weight="700" font-size="13.5" fill="{INK}">Interface &amp; Web</text>
-  <text x="{nx + 46}" y="{y1 + 42}" font-family="{MONO}" font-size="10" fill="{MUTED}">React · Next.js · TypeScript</text>
-</g>
-
-<!-- Node 02: APIs & Automação -->
-<g class="r" {d(0.40)}>
-  <rect x="{nx}" y="{y2}" width="{nw}" height="{nh}" rx="10" fill="{DARK}" stroke="{DARK_RULE}" stroke-width="1"/>
-  <rect x="{nx + 12}" y="{y2 + 14}" width="24" height="24" rx="6" fill="#1F2A24" stroke="{EMERALD}" stroke-width="0.8"/>
-  <text x="{nx + 24}" y="{y2 + 30}" text-anchor="middle" font-family="{MONO}" font-size="10" fill="{EMERALD_BRIGHT}">02</text>
-  <text x="{nx + 46}" y="{y2 + 25}" font-family="{DISPLAY}" font-weight="700" font-size="13.5" fill="{INK_LIGHT}">APIs &amp; Automação</text>
-  <text x="{nx + 46}" y="{y2 + 42}" font-family="{MONO}" font-size="10" fill="{INK_LIGHT_SOFT}">FastAPI · Node · n8n · SQL</text>
-</g>
-
-<!-- Node 03: IA Local & Visão -->
-<g class="r" {d(0.54)}>
-  <rect x="{nx}" y="{y3}" width="{nw}" height="{nh}" rx="10" fill="{PAPER_CARD}" stroke="{RULE}" stroke-width="1"/>
-  <rect x="{nx + 12}" y="{y3 + 14}" width="24" height="24" rx="6" fill="#F5ECD8" stroke="#E5CE9E" stroke-width="0.8"/>
-  <text x="{nx + 24}" y="{y3 + 30}" text-anchor="middle" font-family="{MONO}" font-size="10" fill="#9A6B22">03</text>
-  <text x="{nx + 46}" y="{y3 + 25}" font-family="{DISPLAY}" font-weight="700" font-size="13.5" fill="{INK}">IA Local &amp; Visão</text>
-  <text x="{nx + 46}" y="{y3 + 42}" font-family="{MONO}" font-size="10" fill="{MUTED}">Ollama · OpenCV · YOLO</text>
-</g>
+{scanline}
 """
     write(
-        "hero-arch.svg",
+        "hero-portrait.svg",
         svg(
-            ARCH_W, HERO_H, body, ["display", "mono"],
-            "Fluxo de arquitetura: Interface e Web, APIs e Automação, IA Local e Visão Computacional.",
+            ARCH_W, HERO_H, body, ["mono"],
+            "Retrato em arte ASCII de Igor Barduzzi desenhado linha por linha.",
             left=6, right=0,
         ),
     )
@@ -532,7 +520,7 @@ def repo_card(idx, name, tag, desc, stack_meta, accent, icon_fn, stars):
 
 if __name__ == "__main__":
     hero_bio()
-    hero_arch()
+    hero_portrait()
     stack_card()
     section_title("dark")
     section_title("light")
