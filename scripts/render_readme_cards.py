@@ -50,11 +50,14 @@ GAP = 12
 BOTTOM = 12
 
 DISPLAY = "'Space Grotesk', system-ui, -apple-system, sans-serif"
+SERIF = "'Instrument Serif', Georgia, serif"
 SANS = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif"
 MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
 
 FONT_FILES = {
     "display": ("Space Grotesk", "normal", 700, "display-700.woff"),
+    "serif": ("Instrument Serif", "normal", 400, "serif-400.woff"),
+    "serif-i": ("Instrument Serif", "italic", 400, "serif-italic.woff"),
     "sans": ("Plus Jakarta Sans", "normal", 400, "sans-400.woff"),
     "sans-b": ("Plus Jakarta Sans", "normal", 600, "sans-600.woff"),
     "mono": ("JetBrains Mono", "normal", 400, "mono-400.woff"),
@@ -144,134 +147,57 @@ def text_lines(x, y, lines, lh, attrs):
     )
 
 
-# ---- 1A · hero left (62% dark architectural card) ---------------------------
-HERO_H = 316
-BIO_W = W * 0.62 - 6   # 539.6 -> + 6 right = 545.6 (exact 62%)
-ARCH_W = W * 0.38 - 6  # 328.4 -> + 6 left  = 334.4 (exact 38%)
-
-
-def hero_bio():
-    body = f"""
-<defs>
-  <pattern id="vgrid" width="54" height="54" patternUnits="userSpaceOnUse">
-    <path d="M 54 0 L 0 0 0 54" fill="none" stroke="#ffffff" stroke-opacity="0.032" stroke-width="1"/>
-  </pattern>
-  <linearGradient id="glow" x1="0%" y1="0%" x2="100%" y2="100%">
-    <stop offset="0%" stop-color="{EMERALD_BRIGHT}" stop-opacity="0.14"/>
-    <stop offset="60%" stop-color="{EMERALD_BRIGHT}" stop-opacity="0"/>
-  </linearGradient>
-</defs>
-<rect width="{BIO_W:.1f}" height="{HERO_H}" rx="14" fill="{DARK}"/>
-<rect width="{BIO_W:.1f}" height="{HERO_H}" rx="14" fill="url(#vgrid)"/>
-<rect width="{BIO_W:.1f}" height="{HERO_H}" rx="14" fill="url(#glow)"/>
-<rect x="0.5" y="0.5" width="{BIO_W - 1:.1f}" height="{HERO_H - 1}" rx="13.5" fill="none" stroke="{DARK_RULE}" stroke-width="1"/>
-
-<g class="f" {d(0.05)}>
-  <circle class="live" cx="38" cy="34" r="3.5" fill="{EMERALD_BRIGHT}"/>
-  <text x="50" y="38" font-family="{MONO}" font-size="10.5" letter-spacing="0.9" fill="{INK_LIGHT}">IGOR BARDUZZI</text>
-  <text x="150" y="38" font-family="{MONO}" font-size="10.5" fill="{INK_LIGHT_MUTED}">·  ENG. DA COMPUTAÇÃO</text>
-  <text x="{BIO_W - 34:.1f}" y="38" text-anchor="end" font-family="{MONO}" font-size="10.5" letter-spacing="0.6" fill="{INK_LIGHT_MUTED}">SP, BR</text>
-</g>
-<rect class="f" {d(0.10)} x="34" y="54" width="{BIO_W - 68:.1f}" height="1" fill="{DARK_RULE}"/>
-
-<g class="r" {d(0.18)}>
-  <text x="34" y="114" font-family="{DISPLAY}" font-weight="700" font-size="35" letter-spacing="-1.1" fill="{INK_LIGHT}">Engenharia de software,</text>
-</g>
-<g class="r" {d(0.30)}>
-  <text x="34" y="158" font-family="{DISPLAY}" font-weight="700" font-size="35" letter-spacing="-1.1" fill="{INK_LIGHT}">automação e <tspan fill="{EMERALD_BRIGHT}">IA aplicada.</tspan></text>
-  <path class="dr" {d(0.62)} d="M 244 170 Q 340 164 434 169" fill="none" stroke="{EMERALD_BRIGHT}" stroke-width="2.6" stroke-linecap="round"/>
-</g>
-
-<g class="r" {d(0.46)}>
-  {text_lines(34, 206, [
-      "Bacharel em Engenharia da Computação pela USJT.",
-      "Desenvolvo sistemas web full stack, integrações e",
-      "aplicações com modelos locais e visão computacional.",
-  ], 22, f'font-family="{SANS}" font-size="13.8" fill="{INK_LIGHT_SOFT}"')}
-</g>
-
-<g class="f" {d(0.68)}>
-  <rect x="34" y="274" width="{BIO_W - 68:.1f}" height="1" fill="{DARK_RULE}"/>
-  <text x="34" y="297" font-family="{MONO}" font-size="10.5" letter-spacing="0.7" fill="{INK_LIGHT_MUTED}">FULL STACK · TYPESCRIPT · PYTHON · VISÃO COMPUTACIONAL</text>
-</g>
-"""
-    write(
-        "hero-bio.svg",
-        svg(
-            BIO_W, HERO_H, body, ["display", "sans", "mono"],
-            "Igor Barduzzi. Engenheiro da Computação (USJT). Engenharia de software, automação e IA aplicada.",
-            left=0, right=6,
-        ),
-    )
-
-
-# ---- 1B · hero right (38% animated ASCII portrait card) ---------------------
-def hero_portrait():
+# ---- 1 · unified hero card (name + summary + close-up ASCII portrait) -------
+def hero():
+    h = 416
     with open(PORTRAIT, "r", encoding="utf-8") as f:
         src = f.read()
     rows = re.findall(r'<text xml:space="preserve"[^>]*\by="([\d.]+)"[^>]*>(.*?)</text>', src, re.S)
-    n = max(1, len(rows))
-    start_t = 0.25
-    row_step = 0.036
-    total_draw = n * row_step
-
+    start_t = 0.22
+    row_step = 0.022
     portrait_lines = []
     for i, (y, txt) in enumerate(rows):
         portrait_lines.append(
-            f'<text class="f" style="animation-delay:{start_t + i * row_step:.3f}s;animation-duration:.22s" '
-            f'xml:space="preserve" x="20" y="{y}" fill="{INK}" font-size="12.2" font-weight="600" '
+            f'<text class="f" style="animation-delay:{start_t + i * row_step:.3f}s;animation-duration:.30s" '
+            f'xml:space="preserve" x="20" y="{y}" fill="{INK}" font-size="8.4" '
             f'textLength="800" lengthAdjust="spacing">{txt}</text>'
         )
 
-    # Portrait 800x800 scaled by 0.34 -> 272x272 centered nicely inside 328.4x316
-    scale = 0.34
-    tx = (ARCH_W - 800 * scale) / 2  # ~28.2
-    ty = 38
-
-    static = bool(os.environ.get("STATIC"))
-    scanline = ""
-    if not static:
-        scanline = f"""
-  <g opacity="0">
-    <rect x="20" y="{ty}" width="{ARCH_W - 40:.1f}" height="1.6" rx="0.8" fill="{EMERALD}"/>
-    <rect x="20" y="{ty - 10}" width="{ARCH_W - 40:.1f}" height="10" fill="url(#scanGrad)"/>
-    <animateTransform attributeName="transform" type="translate" from="0 0" to="0 264"
-      begin="{start_t:.2f}s" dur="{total_draw:.2f}s" fill="freeze"/>
-    <set attributeName="opacity" to="0.9" begin="{start_t:.2f}s"/>
-    <animate attributeName="opacity" from="0.9" to="0" begin="{start_t + total_draw:.2f}s" dur="0.35s" fill="freeze"/>
-  </g>
-"""
-
+    scale = 0.415
     body = f"""
 <defs>
-  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
-    <circle cx="2" cy="2" r="0.7" fill="{INK}" fill-opacity="0.08"/>
-  </pattern>
-  <linearGradient id="scanGrad" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stop-color="{EMERALD}" stop-opacity="0"/>
-    <stop offset="100%" stop-color="{EMERALD}" stop-opacity="0.16"/>
+  <linearGradient id="shine" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0">
+    <stop offset="0" stop-color="{INK}"/><stop offset=".40" stop-color="{INK}"/>
+    <stop offset=".50" stop-color="{EMERALD}"/><stop offset=".60" stop-color="{INK}"/>
+    <stop offset="1" stop-color="{INK}"/>
+    <animateTransform attributeName="gradientTransform" type="translate" values="-600 0;600 0;600 0"
+      keyTimes="0;.42;1" dur="7s" begin="1.6s" repeatCount="indefinite"/>
   </linearGradient>
 </defs>
-<rect width="{ARCH_W:.1f}" height="{HERO_H}" rx="14" fill="{PAPER}"/>
-<rect width="{ARCH_W:.1f}" height="{HERO_H}" rx="14" fill="url(#dots)"/>
-<rect x="0.5" y="0.5" width="{ARCH_W - 1:.1f}" height="{HERO_H - 1}" rx="13.5" fill="none" stroke="{RULE}" stroke-width="1"/>
-
-<g class="f" {d(0.12)}>
-  <text x="22" y="28" font-family="{MONO}" font-size="9.8" letter-spacing="0.9" fill="{MUTED}">IGOR BARDUZZI · ASCII</text>
-  <circle class="live" cx="{ARCH_W - 22:.1f}" cy="24" r="2.8" fill="{EMERALD}"/>
+<rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
+<rect x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="13.5" fill="none" stroke="{RULE}" stroke-width="1"/>
+<g class="f" {d(0)}>
+  <rect class="live" x="48" y="47" width="8" height="8" rx="2" fill="{EMERALD}"/>
+  <text x="66" y="55" font-family="{MONO}" font-size="11.5" letter-spacing="1" fill="{MUTED}">ENGENHEIRO DA COMPUTAÇÃO · FULL STACK</text>
 </g>
-
-<g transform="translate({tx:.1f} {ty}) scale({scale}) translate(-20 -37)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<text class="r" {d(0.14)} x="44" y="170" font-family="{SERIF}" font-size="112" letter-spacing="-2.4" fill="{INK}">Igor</text>
+<text class="r" {d(0.28)} x="44" y="278" font-family="{SERIF}" font-style="italic" font-size="112" letter-spacing="-2.4" fill="url(#shine)">Barduzzi</text>
+<g class="r" {d(0.50)}>
+  {text_lines(48, 326, ["Construo sistemas web full stack, automações", "com IA local e aplicações de visão computacional."], 26, f'font-family="{SANS}" font-size="16.8" fill="{INK_SOFT}"')}
+</g>
+<g class="f" {d(0.75)}>
+  <text x="48" y="388" font-family="{MONO}" font-size="12" fill="{INK}">linkedin.com/in/igor-barduzzi</text>
+  <text class="nu" x="266" y="388" font-family="{MONO}" font-size="12.5" fill="{EMERALD}">&#8599;</text>
+</g>
+<g transform="translate(508 42) scale({scale}) translate(-20 -37)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   {''.join(portrait_lines)}
 </g>
-{scanline}
 """
     write(
-        "hero-portrait.svg",
+        "hero.svg",
         svg(
-            ARCH_W, HERO_H, body, ["mono"],
-            "Retrato em arte ASCII de Igor Barduzzi desenhado linha por linha.",
-            left=6, right=0,
+            W, h, body, ["serif", "serif-i", "sans", "mono"],
+            "Igor Barduzzi. Engenheiro da Computação e Desenvolvedor Full Stack. Construo sistemas web full stack, automações com IA local e aplicações de visão computacional.",
         ),
     )
 
@@ -519,8 +445,7 @@ def repo_card(idx, name, tag, desc, stack_meta, accent, icon_fn, stars):
 
 
 if __name__ == "__main__":
-    hero_bio()
-    hero_portrait()
+    hero()
     stack_card()
     section_title("dark")
     section_title("light")
